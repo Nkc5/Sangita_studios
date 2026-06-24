@@ -1,0 +1,53 @@
+stages:
+  - build
+  - deploy
+ 
+variables:
+  PROJECT_DIR: "/home/ubuntu/sangeetha-studios-backend"
+  BRANCH: "main"
+ 
+build:
+  stage: build
+  image: node:18
+  script:
+    - npm install
+  artifacts:
+    paths:
+      - node_modules
+ 
+deploy:
+  stage: deploy
+  image: node:18
+  dependencies:
+    - build
+  before_script:
+    - apt-get update -y && apt-get install -y openssh-client
+    - eval $(ssh-agent -s)
+    - echo "$AWS_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - ssh-keyscan $AWS_HOST >> ~/.ssh/known_hosts
+    - ssh-keyscan gitlab.com >> ~/.ssh/known_hosts
+    - chmod 644 ~/.ssh/known_hosts
+  script:
+    - echo "Deploying to AWS..."
+    - echo "$AWS_PRIVATE_KEY" > deploy_key && chmod 600 deploy_key
+    - |
+      cat > deploy.sh << EOF
+      set -e
+      set -x
+      mkdir -p ~/.ssh && chmod 700 ~/.ssh
+      ssh-keyscan gitlab.com >> ~/.ssh/known_hosts
+      chmod 644 ~/.ssh/known_hosts
+      cd "$PROJECT_DIR" || exit 1
+      eval \$(ssh-agent -s)
+      ssh-add /tmp/deploy_key
+      git remote set-url origin git@gitlab.com:sangeetha-studios-backend/sangeetha-studios-backend.git
+      git pull origin $BRANCH --force
+      npm install
+      ./node_modules/.bin/pm2 restart index.js || ./node_modules/.bin/pm2 start index.js
+      EOF
+    - chmod +x deploy.sh
+    - scp -o StrictHostKeyChecking=no deploy.sh $AWS_USER@$AWS_HOST:/tmp/deploy.sh
+    - scp -o StrictHostKeyChecking=no deploy_key $AWS_USER@$AWS_HOST:/tmp/deploy_key
+    - ssh -o StrictHostKeyChecking=no $AWS_USER@$AWS_HOST "PROJECT_DIR=$PROJECT_DIR BRANCH=$BRANCH bash /tmp/deploy.sh"
+    - ssh -o StrictHostKeyChecking=no $AWS_USER@$AWS_HOST "rm /tmp/deploy*"

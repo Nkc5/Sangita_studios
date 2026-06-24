@@ -1,0 +1,559 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            Int        @id @default(autoincrement())
+  user_id       String?    @unique
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  email         String?    @unique
+  first_name    String?
+  last_name     String?
+  mobile_number String?    @unique
+  password      String?
+  isLoggedIn    Boolean?
+  WishList      WishList[]
+  Order         Order[]
+
+  Review_details Review_details[]
+
+  Cart       Cart[]
+  UserCoupon UserCoupon[]
+  Membership Membership?
+
+  reward_points Int      @default(0)
+  Reward        Reward[]
+}
+
+model WishList {
+  id               Int               @id @unique @default(autoincrement())
+  wishlist_id      String            @unique @default(uuid())
+  user_id          String            @unique
+  created_at       DateTime          @default(now())
+  updated_at       DateTime          @updatedAt
+  user             User              @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  wishlistProducts wishlistproduct[]
+
+  @@map("wishlist")
+}
+
+model wishlistproduct {
+  id          Int             @id @default(autoincrement())
+  wishlist_id String
+  product_id  String
+  Product     Products        @relation(fields: [product_id], references: [product_id], onDelete: Cascade)
+  image       String?
+  added_At    DateTime        @default(now())
+  wishlist    WishList        @relation(fields: [wishlist_id], references: [wishlist_id], onDelete: Cascade)
+  variant     ProductVariant? @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId   Int
+
+  @@index([wishlist_id])
+  @@map("wishlistproduct")
+}
+
+model Coupon {
+  coupon_id         String       @unique @default(uuid())
+  coupon_code       String       @unique
+  amount            Float
+  eligibilityAmount Int
+  from              DateTime
+  to                DateTime
+  isActive          Boolean      @default(true)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  UserCoupon        UserCoupon[]
+}
+
+model UserCoupon {
+  user_id     String
+  coupon_code String
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [user_id], references: [user_id])
+  coupon      Coupon   @relation(fields: [coupon_code], references: [coupon_code], onDelete: Cascade)
+
+  @@id([user_id, coupon_code]) // Composite key to ensure each user can use a coupon only once
+}
+
+model Hero {
+  id         Int      @id @unique @default(autoincrement())
+  hero_id    String   @unique @default(uuid())
+  image      String
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+model Marqueue {
+  id          Int      @id @unique @default(autoincrement())
+  marqueue_id String   @unique @default(uuid())
+  text        String
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+}
+
+model header_marqueue {
+  id          Int      @id @unique @default(autoincrement())
+  marqueue_id String   @unique @default(uuid())
+  text        String
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+}
+
+model youtube_links {
+  id         Int      @id @unique @default(autoincrement())
+  video_id   String   @unique @default(uuid())
+  video_url  String
+  main_url   YESNO    @default(no)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+model Gallery {
+  id         Int      @id @unique @default(autoincrement())
+  image_id   String   @unique @default(uuid())
+  image_url  String
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+model feature_info {
+  id         Int      @id @unique @default(autoincrement())
+  feature_id String   @unique @default(uuid())
+  text       String
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+model shipping_info {
+  id          Int      @id @unique @default(autoincrement())
+  shipping_id String   @unique @default(uuid())
+  text        String
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+}
+
+model FAQ {
+  id         Int      @id @unique @default(autoincrement())
+  faq_id     String   @unique @default(uuid())
+  question   String
+  answer     String
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+model Banner {
+  id         Int      @id @unique @default(autoincrement())
+  banner_id  String   @unique @default(uuid())
+  image      String
+  url        String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+enum YESNO {
+  yes
+  no
+}
+
+model Products {
+  id                    Int     @id @unique @default(autoincrement())
+  product_id            String  @unique @default(uuid())
+  product_code          String  @unique
+  name                  String
+  border                String?
+  pattern               String?
+  inclusions            String?
+  description           String?
+  status                String?
+  fabric                String
+  discounted_percentage String
+  manufacturer          String?
+  image_id              String?
+  new_arrival           YESNO?
+  return_policy         String?
+  reason_for_rejection  String?
+  luxury_product        YESNO?
+
+  startDate DateTime?
+  endDate   DateTime?
+
+  admin_user_id String?
+  vendor        AdminUser? @relation(fields: [admin_user_id], references: [admin_user_id], onDelete: Cascade)
+
+  category_id String?
+  category    Category? @relation(fields: [category_id], references: [category_id])
+
+  subcategory_id String?
+  subcategory    SubCategory? @relation(fields: [subcategory_id], references: [subcategory_id])
+
+  collection_id String?
+  Collection    Collection? @relation(fields: [collection_id], references: [collection_id])
+
+  type_id String?
+  tag_id  String?
+  tag     PopularTags? @relation(fields: [tag_id], references: [tag_id])
+
+  buy_count  Int      @default(0)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  Review Review[]
+
+  Type Type[]
+
+  wishlistproduct wishlistproduct[]
+
+  variants ProductVariant[]
+
+  @@map("products")
+}
+
+model ProductVariant {
+  id               Int     @id @default(autoincrement())
+  variant_id       String? @unique @default(uuid())
+  price            Float
+  product_id       String
+  product_code     String
+  color            String?
+  size             String?
+  discounted_price Float
+  sku              Int?
+
+  image_id      String?
+  productImages Product_images? @relation(fields: [image_id], references: [image_id])
+
+  product Products @relation(fields: [product_id], references: [product_id])
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+  cartproduct     CartProduct[]
+  wishlistproduct wishlistproduct[]
+  orderproduct    OrderProduct[]
+  CartProducts    CartProducts[]
+
+  @@unique([product_id, color, size]) // Ensure no duplicate variants for the same product
+}
+
+model Product_images {
+  id           Int      @id @unique @default(autoincrement())
+  image_id     String   @unique @default(uuid())
+  product_code String?
+  image_urls   Json
+  created_at   DateTime @default(now())
+  updated_at   DateTime @updatedAt
+
+  ProductVariant ProductVariant[]
+}
+
+model Category {
+  id          Int           @id @unique @default(autoincrement())
+  category_id String        @unique @default(uuid())
+  name        String
+  image_url   String?
+  view_count  Int           @default(0)
+  subCategory SubCategory[]
+  created_at  DateTime      @default(now())
+  updated_at  DateTime      @updatedAt
+  Products    Products[]
+}
+
+model Address {
+  id            Int      @id @unique @default(autoincrement())
+  address_id    String   @unique @default(uuid())
+  address_title String?
+  mobile_number String?
+  zip_code      Int?
+  state         String?
+  city          String?
+  country       String?
+  address       String?
+  user_id       String
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+  Order         Order[]
+}
+
+model SubCategory {
+  id             Int        @id @default(autoincrement())
+  subcategory_id String     @unique @default(uuid())
+  name           String
+  image          String?
+  category_id    String
+  show_in_footer YESNO      @default(no)
+  category       Category?  @relation(fields: [category_id], references: [category_id], onDelete: Cascade)
+  created_at     DateTime   @default(now())
+  updated_at     DateTime   @updatedAt
+  Products       Products[]
+}
+
+model PopularTags {
+  id          Int        @id @unique @default(autoincrement())
+  tag_id      String     @unique @default(uuid())
+  keyword     String     @unique
+  description String?
+  searchCount Int        @default(1)
+  Products    Products[]
+
+  @@index([keyword])
+}
+
+model Order {
+  id                Int            @id @default(autoincrement())
+  order_id          String         @unique
+  address_id        String
+  user_id           String
+  order_date        DateTime       @default(now())
+  delivery_charges  Float
+  total_amount      Float
+  payable_amount    Float
+  delivery_date     DateTime?
+  payment_initiated YESNO?         @default(no)
+  pointsRedeemed    Int
+  created_at        DateTime       @default(now())
+  created_by        String?
+  updated_at        DateTime       @updatedAt
+  updated_by        String?
+  address           Address        @relation(fields: [address_id], references: [address_id]) // Updated to match `Address.address_id`
+  user              User           @relation(fields: [user_id], references: [user_id]) // Updated to match `User.user_id`
+  OrderProduct      OrderProduct[]
+  Payment           Payment[]
+  TrackOrder        TrackOrder[]
+
+  @@map("order")
+}
+
+model OrderProduct {
+  id         Int    @id @default(autoincrement())
+  order_id   String
+  product_id String
+  quantity   Int
+
+  order      Order           @relation(fields: [order_id], references: [order_id])
+  variant    ProductVariant? @relation(fields: [variant_id], references: [variant_id])
+  variant_id String?
+
+  @@map("order_product")
+}
+
+model TrackOrder {
+  id                      Int         @id @default(autoincrement())
+  track_order_id          String      @unique @default(uuid())
+  order_id                String
+  order_status            OrderStatus
+  reason_for_cancellation String?
+  created_at              DateTime    @default(now())
+  updated_at              DateTime    @updatedAt
+  order                   Order       @relation(fields: [order_id], references: [order_id], onDelete: Cascade)
+}
+
+enum OrderStatus {
+  Pending
+  Order_Placed
+  Ready_for_Ship
+  Scheduled_for_pickup
+  In_Transit
+  Out_for_Delivery
+  Delivered
+  Cancelled
+  Failed
+}
+
+model Payment {
+  id                  Int      @id @default(autoincrement())
+  razorpay_payment_id String   @unique
+  order_id            String
+  amount              Float?
+  status              String
+  method              String?
+  currency            String?
+  error_step          String?
+  error_code          String?
+  error_description   String?
+  error_reason        String?
+  error_source        String?
+  captured_at         DateTime
+  created_at          DateTime @default(now())
+
+  order Order @relation(fields: [order_id], references: [order_id])
+}
+
+model ContactUs {
+  id            Int      @id @default(autoincrement())
+  contact_us_id String   @unique @default(uuid())
+  email         String   @unique
+  phone_number  String
+  message       String?
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+}
+
+model Review {
+  id             Int     @id @unique @default(autoincrement())
+  review_id      String  @unique @default(uuid())
+  product_id     String?
+  average_rating Float?
+
+  reviewDetails Review_details[]
+  created_At    DateTime         @default(now())
+  updated_At    DateTime         @updatedAt
+  Products      Products?        @relation(fields: [productsId], references: [id])
+  productsId    Int?
+}
+
+model Review_details {
+  id Int @id @unique @default(autoincrement())
+
+  user_id String
+  user    User   @relation(fields: [user_id], references: [user_id])
+
+  rating   Float?
+  comment  String?
+  Review   Review? @relation(fields: [reviewId], references: [id])
+  reviewId Int?
+
+  created_At DateTime @default(now())
+  updated_At DateTime @updatedAt
+}
+
+model Collection {
+  id            Int        @id @unique @default(autoincrement())
+  collection_id String     @unique @default(uuid())
+  name          String
+  description   String?
+  image_url     String?
+  created_at    DateTime   @default(now())
+  updated_at    DateTime   @updatedAt
+  Products      Products[]
+}
+
+model Type {
+  id          Int        @id @unique @default(autoincrement())
+  type_id     String     @unique @default(uuid())
+  name        String
+  description String?
+  image_url   String?
+  created_at  DateTime   @default(now())
+  updated_at  DateTime   @updatedAt
+  Products    Products[]
+}
+
+model Newsletter {
+  id            Int      @id @unique @default(autoincrement())
+  newsletter_id String   @unique @default(uuid())
+  email         String
+  subscribed_at DateTime @default(now())
+}
+
+model Cart {
+  id           Int            @id @default(autoincrement())
+  cart_id      String         @unique @default(uuid())
+  user_id      String         @unique
+  user         User           @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  created_at   DateTime       @default(now())
+  updated_at   DateTime       @updatedAt
+  cartProducts CartProduct[]
+  cartproducts CartProducts[]
+}
+
+model CartProduct {
+  id         Int            @id @default(autoincrement())
+  cart_id    String
+  product_id String
+  quantity   Int
+  created_at DateTime       @default(now())
+  updated_at DateTime       @updatedAt
+  cart       Cart           @relation(fields: [cart_id], references: [cart_id], onDelete: Cascade)
+  variant_id String?
+  variant    ProductVariant @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId  Int
+}
+
+model CartProducts {
+  id         Int            @id @default(autoincrement())
+  cart_id    String
+  product_id String?
+  quantity   Int?
+  created_at DateTime       @default(now())
+  updated_at DateTime       @updatedAt
+  variant_id String?
+  cart       Cart           @relation(fields: [cart_id], references: [cart_id], onDelete: Cascade)
+  variant    ProductVariant @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId  Int
+}
+
+model AdminUser {
+  id            Int        @id @default(autoincrement())
+  admin_user_id String     @unique @default(uuid())
+  username      String?
+  contact_name  String?
+  email         String     @unique
+  passwordHash  String
+  mobile_number String?
+  address       String?
+  role          Role
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  lastLogin     DateTime?
+  isActive      Boolean    @default(true)
+  Products      Products[]
+}
+
+enum Role {
+  admin
+  vendor
+  superior
+}
+
+model BlacklistedToken {
+  id            Int      @id @default(autoincrement())
+  token         String   @unique
+  blacklistedAt DateTime @default(now())
+}
+
+model Membership {
+  id            String   @id @default(uuid())
+  user_id       String   @unique
+  first_name    String?
+  last_name     String?
+  email         String?
+  mobile_number String?
+  street        String?
+  city          String?
+  state         String?
+  zipcode       String?
+  country       String?
+  address       String?
+  createdAt     DateTime @default(now())
+  user          User     @relation(fields: [user_id], references: [user_id])
+}
+
+enum RewardType {
+  FIRST_LOGIN
+  PURCHASE
+  REDEMPTION
+  MAHARANI_MEMBERSHIP
+}
+
+model Reward {
+  id          String     @id @default(uuid())
+  user_id     String
+  points      Int
+  type        RewardType
+  description String?
+  createdAt   DateTime   @default(now())
+  user        User       @relation(fields: [user_id], references: [user_id])
+}
